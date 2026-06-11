@@ -3,6 +3,7 @@ const fastify = require('fastify')({
 });
 const cookie = require('@fastify/cookie');
 const authRoutes = require('./routes/authRoutes');
+const meetingRoutes = require('./routes/meetingRoutes');
 const { sequelize } = require('./models');
 const dotenv = require('dotenv');
 dotenv.config();
@@ -27,6 +28,10 @@ fastify.get('/', async function rootHandler() {
 
 fastify.register(authRoutes, {
   prefix: '/api/auth',
+});
+
+fastify.register(meetingRoutes, {
+  prefix: '/api/meetings',
 });
 
 const start = async () => {

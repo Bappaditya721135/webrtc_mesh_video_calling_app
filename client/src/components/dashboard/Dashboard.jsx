@@ -1,93 +1,161 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createMeeting, getMeetings } from "../../services/meetingService";
+import { Link } from "react-router-dom"
 
 const Dashboard = () => {
-  const [open, setOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [meetingName, setMeetingName] = useState("");
+  const [meetings, setMeetings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const loadMeetings = async () => {
+      try {
+        const data = await getMeetings();
+        setMeetings(data.meetings || []);
+      } catch (err) {
+        setError(err.message || "Failed to load meetings");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadMeetings();
+  }, []);
+
+  const handleCreateMeeting = async (event) => {
+    event.preventDefault();
+
+    if (!meetingName.trim()) {
+      setError("Meeting name is required");
+      return;
+    }
+
+    setCreating(true);
+    setError("");
+
+    try {
+      const data = await createMeeting({
+        meeting_name: meetingName,
+      });
+
+      setMeetings((currentMeetings) => [data.meeting, ...currentMeetings]);
+      setMeetingName("");
+      setIsModalOpen(false);
+    } catch (err) {
+      setError(err.message || "Failed to create meeting");
+    } finally {
+      setCreating(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-white flex">
-
-      {/* SIDEBAR */}
-      <aside
-        className={`fixed md:static z-40 w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transform transition-transform duration-200 ${
-          open ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-        }`}
-      >
-        <div className="p-6 text-xl font-bold border-b border-gray-200 dark:border-gray-800">
-          MyDashboard
+    <main className="min-h-screen bg-gray-50 px-4 py-8 text-gray-900 dark:bg-gray-950 dark:text-white">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-semibold">Dashboard</h1>
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setIsModalOpen(true);
+            }}
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            New Meeting
+          </button>
         </div>
 
-        <nav className="p-4 space-y-2 text-sm">
-          <a className="block px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
-            Overview
-          </a>
-          <a className="block px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
-            Analytics
-          </a>
-          <a className="block px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
-            Projects
-          </a>
-          <a className="block px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
-            Settings
-          </a>
-        </nav>
-      </aside>
+        {error && (
+          <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+            {error}
+          </p>
+        )}
 
-      {/* MAIN */}
-      <div className="flex-1 md:ml-64">
+        <section className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+          <h2 className="text-lg font-semibold">Meetings</h2>
 
-        {/* TOP BAR */}
-        <header className="h-16 flex items-center justify-between px-6 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
-
-          <button
-            className="md:hidden text-xl"
-            onClick={() => setOpen(!open)}
-          >
-            ☰
-          </button>
-
-          <h1 className="text-lg font-semibold">Dashboard</h1>
-
-          <div className="w-8 h-8 rounded-full bg-blue-600"></div>
-        </header>
-
-        {/* CONTENT */}
-        <main className="p-6 space-y-6">
-
-          {/* STATS */}
-          <div className="grid gap-6 md:grid-cols-3">
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
-              <p className="text-sm text-gray-500">Users</p>
-              <h2 className="text-2xl font-bold mt-2">12,430</h2>
+          {loading ? (
+            <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+              Loading meetings...
+            </p>
+          ) : meetings.length === 0 ? (
+            <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+              No meetings created yet.
+            </p>
+          ) : (
+            <div className="mt-4 divide-y divide-gray-200 dark:divide-gray-800">
+              {meetings.map((meeting) => (
+                <div
+                  key={meeting.id}
+                  className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <h3 className="font-medium">{meeting.meeting_name}</h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      Meeting ID: {meeting.meeting_id}
+                    </p>
+                  </div>
+                  <div>
+                    <Link to={`/call/${meeting.meeting_id}`} className="border border-white py-2 px-4 rounded-[5px] hover:bg-white hover:text-black cursor-pointer">join now</Link>
+                  </div>
+                </div>
+              ))}
             </div>
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
-              <p className="text-sm text-gray-500">Revenue</p>
-              <h2 className="text-2xl font-bold mt-2">$34,890</h2>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
-              <p className="text-sm text-gray-500">Active Sessions</p>
-              <h2 className="text-2xl font-bold mt-2">1,204</h2>
-            </div>
-
-          </div>
-
-          {/* ACTIVITY */}
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6">
-            <h3 className="text-lg font-semibold mb-4">Recent Activity</h3>
-
-            <ul className="space-y-3 text-sm text-gray-600 dark:text-gray-400">
-              <li>✔ User John signed in</li>
-              <li>✔ New project "Analytics UI" created</li>
-              <li>✔ Payment received from client</li>
-              <li>✔ Server deployment completed</li>
-            </ul>
-          </div>
-
-        </main>
+          )}
+        </section>
       </div>
-    </div>
+
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-lg dark:bg-gray-900">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-lg font-semibold">Create Meeting</h2>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="text-2xl leading-none text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                aria-label="Close modal"
+              >
+                X
+              </button>
+            </div>
+
+            <form className="mt-5 space-y-4" onSubmit={handleCreateMeeting}>
+              <label className="block text-sm font-medium">
+                Meeting Name
+                <input
+                  type="text"
+                  value={meetingName}
+                  onChange={(event) => setMeetingName(event.target.value)}
+                  className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
+                  placeholder="Enter meeting name"
+                />
+              </label>
+
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {creating ? "Creating..." : "Create"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </main>
   );
 };
 
