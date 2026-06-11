@@ -6,6 +6,7 @@ const authRoutes = require('./routes/authRoutes');
 const meetingRoutes = require('./routes/meetingRoutes');
 const { sequelize } = require('./models');
 const dotenv = require('dotenv');
+const { Server } = require("socket.io")
 dotenv.config();
 
 
@@ -17,6 +18,20 @@ fastify.register(require('@fastify/jwt'), {
 fastify.register(cookie, {
   secret: process.env.COOKIE_SECRET || 'change-this-secret',
 });
+
+
+const io = new Server(fastify.server, {
+  cors: {
+    origin: process.env.CLIENT_URL,
+    methods: ['GET', 'POST']
+  }
+});
+
+
+// connect to the socket 
+io.on('connection', (socket) => {
+  console.log("socket is connected");
+})
 
 
 

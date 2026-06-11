@@ -6,6 +6,7 @@ import Home from './components/home/Home.jsx'
 import Dashboard from './components/dashboard/Dashboard.jsx'
 import ProtectedRoute from './routes/ProtectedRoute.jsx'
 import PublicRoute from './routes/PublicRoute.jsx'
+import Call from './pages/Call.jsx'
 
 
 function AppRouter() {
@@ -21,6 +22,7 @@ function AppRouter() {
         </Route>
         <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/call/:id" element={<Call />} />
         </Route>
         </Route>
       </Routes>
